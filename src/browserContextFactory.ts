@@ -118,7 +118,23 @@ class IsolatedContextFactory extends BaseContextFactory {
   }
 
   protected override async _doCreateContext(browser: playwright.Browser): Promise<playwright.BrowserContext> {
-    return browser.newContext(this.config.browser.contextOptions);
+    const contextOptions = { 
+      ...this.config.browser.contextOptions 
+    };
+    
+    // Adicionar gravação de vídeo se saveTrace ou saveVideo estiver habilitado
+    if (this.config.saveTrace || this.config.saveVideo) {
+      contextOptions.recordVideo = {
+        dir: await this._getVideoDir(),
+        size: contextOptions.viewport || { width: 1920, height: 1080 }
+      };
+    }
+    
+    return browser.newContext(contextOptions);
+  }
+
+  private async _getVideoDir(): Promise<string> {
+    return await outputFile(this.config, undefined, `videos-${Date.now()}`);
   }
 }
 
@@ -132,7 +148,24 @@ class CdpContextFactory extends BaseContextFactory {
   }
 
   protected override async _doCreateContext(browser: playwright.Browser): Promise<playwright.BrowserContext> {
-    return this.config.browser.isolated ? await browser.newContext() : browser.contexts()[0];
+    if (this.config.browser.isolated) {
+      const contextOptions: playwright.BrowserContextOptions = {};
+      
+      // Adicionar gravação de vídeo se saveTrace ou saveVideo estiver habilitado
+      if (this.config.saveVideo) {
+        contextOptions.recordVideo = {
+          dir: await this._getVideoDir(),
+          size: this.config.browser.contextOptions.viewport || { width: 1920, height: 1080 }
+        };
+      }
+      return await browser.newContext(contextOptions);
+    }
+    
+    return browser.contexts()[0];
+  }
+
+  private async _getVideoDir(): Promise<string> {
+    return await outputFile(this.config, undefined, `videos-${Date.now()}`);
   }
 }
 
@@ -150,7 +183,20 @@ class RemoteContextFactory extends BaseContextFactory {
   }
 
   protected override async _doCreateContext(browser: playwright.Browser): Promise<playwright.BrowserContext> {
-    return browser.newContext();
+    const contextOptions: playwright.BrowserContextOptions = {};
+    
+    if (this.config.saveVideo) {
+      contextOptions.recordVideo = {
+        dir: await this._getVideoDir(),
+        size: this.config.browser.contextOptions.viewport || { width: 1920, height: 1080 }
+      };
+    }
+    
+    return browser.newContext(contextOptions);
+  }
+
+  private async _getVideoDir(): Promise<string> {
+    return await outputFile(this.config, undefined, `videos-${Date.now()}`);
   }
 }
 
@@ -177,13 +223,23 @@ class PersistentContextFactory implements BrowserContextFactory {
     const browserType = playwright[this.config.browser.browserName];
     for (let i = 0; i < 5; i++) {
       try {
-        const browserContext = await browserType.launchPersistentContext(userDataDir, {
+        const contextOptions = {
           tracesDir,
           ...this.config.browser.launchOptions,
           ...this.config.browser.contextOptions,
           handleSIGINT: false,
           handleSIGTERM: false,
-        });
+        };
+
+        // Adicionar gravação de vídeo se saveTrace ou saveVideo estiver habilitado
+        if (this.config.saveTrace || this.config.saveVideo) {
+          contextOptions.recordVideo = {
+            dir: await this._getVideoDir(clientInfo.rootPath),
+            size: this.config.browser.contextOptions.viewport || { width: 1920, height: 1080 }
+          };
+        }
+
+        const browserContext = await browserType.launchPersistentContext(userDataDir, contextOptions);
         const close = () => this._closeBrowserContext(browserContext, userDataDir);
         return { browserContext, close };
       } catch (error: any) {
@@ -216,6 +272,10 @@ class PersistentContextFactory implements BrowserContextFactory {
     const result = path.join(dir, `mcp-${browserToken}${rootPathToken}`);
     await fs.promises.mkdir(result, { recursive: true });
     return result;
+  }
+
+  private async _getVideoDir(rootPath: string | undefined): Promise<string> {
+    return await outputFile(this.config, rootPath, `videos-${Date.now()}`);
   }
 }
 

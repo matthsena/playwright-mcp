@@ -96,6 +96,11 @@ export type Config = {
   saveTrace?: boolean;
 
   /**
+   * Whether to save video recordings of the session into the output directory.
+   */
+  saveVideo?: boolean;
+
+  /**
    * The directory to save output files.
    */
   outputDir?: string;

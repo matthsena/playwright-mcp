@@ -45,6 +45,7 @@ export type CLIOptions = {
   proxyServer?: string;
   saveSession?: boolean;
   saveTrace?: boolean;
+  saveVideo?: boolean;
   storageState?: string;
   userAgent?: string;
   userDataDir?: string;
@@ -69,6 +70,7 @@ const defaultConfig: FullConfig = {
   },
   server: {},
   saveTrace: false,
+  saveVideo: false,
 };
 
 type BrowserUserConfig = NonNullable<Config['browser']>;
@@ -81,6 +83,7 @@ export type FullConfig = Config & {
   },
   network: NonNullable<Config['network']>,
   saveTrace: boolean;
+  saveVideo: boolean;
   server: NonNullable<Config['server']>,
 };
 
@@ -190,6 +193,7 @@ export function configFromCLIOptions(cliOptions: CLIOptions): Config {
     },
     saveSession: cliOptions.saveSession,
     saveTrace: cliOptions.saveTrace,
+    saveVideo: cliOptions.saveVideo,
     outputDir: cliOptions.outputDir,
     imageResponses: cliOptions.imageResponses,
   };
@@ -220,6 +224,7 @@ function configFromEnv(): Config {
   options.proxyBypass = envToString(process.env.PLAYWRIGHT_MCP_PROXY_BYPASS);
   options.proxyServer = envToString(process.env.PLAYWRIGHT_MCP_PROXY_SERVER);
   options.saveTrace = envToBoolean(process.env.PLAYWRIGHT_MCP_SAVE_TRACE);
+  options.saveVideo = envToBoolean(process.env.PLAYWRIGHT_MCP_SAVE_VIDEO);
   options.storageState = envToString(process.env.PLAYWRIGHT_MCP_STORAGE_STATE);
   options.userAgent = envToString(process.env.PLAYWRIGHT_MCP_USER_AGENT);
   options.userDataDir = envToString(process.env.PLAYWRIGHT_MCP_USER_DATA_DIR);

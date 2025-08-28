@@ -162,8 +162,22 @@ export class Context {
     this._browserContextPromise = undefined;
 
     await promise.then(async ({ browserContext, close }) => {
-      if (this.config.saveTrace)
+      if (this.config.saveTrace) {
         await browserContext.tracing.stop();
+        
+        // Salvar vídeos automaticamente quando saveTrace estiver ativo
+        for (const page of browserContext.pages()) {
+          const video = page.video();
+          if (video) {
+            try {
+              await video.saveAs(await this._getVideoPath());
+            } catch (error) {
+              // Ignora erros de salvamento de vídeo para não quebrar o fluxo
+              console.warn('Failed to save video:', error);
+            }
+          }
+        }
+      }
       await close();
     });
   }
@@ -186,6 +200,11 @@ export class Context {
       for (const origin of this.config.network.blockedOrigins)
         await context.route(`*://${origin}/**`, route => route.abort('blockedbyclient'));
     }
+  }
+
+  private async _getVideoPath(): Promise<string> {
+    const { outputFile } = await import('./config.js');
+    return outputFile(this.config, this._clientInfo.rootPath, `video-${Date.now()}.webm`);
   }
 
   private _ensureBrowserContext() {

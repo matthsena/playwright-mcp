@@ -219,6 +219,8 @@ Playwright MCP server supports following arguments. They can be provided in the 
                                the output directory.
   --save-trace                 Whether to save the Playwright Trace of the
                                session into the output directory.
+  --save-video                 Whether to save video recordings of the session
+                               into the output directory.
   --storage-state <path>       path to the storage state file for isolated
                                sessions.
   --user-agent <ua string>     specify user agent string
