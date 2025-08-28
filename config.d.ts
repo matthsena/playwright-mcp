@@ -105,6 +105,11 @@ export type Config = {
    */
   outputDir?: string;
 
+  /**
+   * The directory to save video files. If not specified, uses outputDir.
+   */
+  outputVideo?: string;
+
   network?: {
     /**
      * List of origins to allow the browser to request. Default is to allow all. Origins matching both `allowedOrigins` and `blockedOrigins` will be blocked.

@@ -25,7 +25,7 @@ import { registryDirectory } from 'playwright-core/lib/server/registry/index';
 import { startTraceViewerServer } from 'playwright-core/lib/server';
 import { logUnhandledError, testDebug } from './utils/log.js';
 import { createHash } from './utils/guid.js';
-import { outputFile  } from './config.js';
+import { outputFile, outputVideoFile  } from './config.js';
 
 import type { FullConfig } from './config.js';
 
@@ -134,7 +134,7 @@ class IsolatedContextFactory extends BaseContextFactory {
   }
 
   private async _getVideoDir(): Promise<string> {
-    return await outputFile(this.config, undefined, `videos-${Date.now()}`);
+    return await outputVideoFile(this.config, undefined, `videos-${Date.now()}`);
   }
 }
 
@@ -165,7 +165,7 @@ class CdpContextFactory extends BaseContextFactory {
   }
 
   private async _getVideoDir(): Promise<string> {
-    return await outputFile(this.config, undefined, `videos-${Date.now()}`);
+    return await outputVideoFile(this.config, undefined, `videos-${Date.now()}`);
   }
 }
 
@@ -196,7 +196,7 @@ class RemoteContextFactory extends BaseContextFactory {
   }
 
   private async _getVideoDir(): Promise<string> {
-    return await outputFile(this.config, undefined, `videos-${Date.now()}`);
+    return await outputVideoFile(this.config, undefined, `videos-${Date.now()}`);
   }
 }
 
@@ -275,7 +275,7 @@ class PersistentContextFactory implements BrowserContextFactory {
   }
 
   private async _getVideoDir(rootPath: string | undefined): Promise<string> {
-    return await outputFile(this.config, rootPath, `videos-${Date.now()}`);
+    return await outputVideoFile(this.config, rootPath, `videos-${Date.now()}`);
   }
 }
 

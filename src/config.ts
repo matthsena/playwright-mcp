@@ -40,6 +40,7 @@ export type CLIOptions = {
   imageResponses?: 'allow' | 'omit';
   sandbox?: boolean;
   outputDir?: string;
+  outputVideo?: string;
   port?: number;
   proxyBypass?: string;
   proxyServer?: string;
@@ -195,6 +196,7 @@ export function configFromCLIOptions(cliOptions: CLIOptions): Config {
     saveTrace: cliOptions.saveTrace,
     saveVideo: cliOptions.saveVideo,
     outputDir: cliOptions.outputDir,
+    outputVideo: cliOptions.outputVideo,
     imageResponses: cliOptions.imageResponses,
   };
 
@@ -220,6 +222,7 @@ function configFromEnv(): Config {
     options.imageResponses = 'omit';
   options.sandbox = envToBoolean(process.env.PLAYWRIGHT_MCP_SANDBOX);
   options.outputDir = envToString(process.env.PLAYWRIGHT_MCP_OUTPUT_DIR);
+  options.outputVideo = envToString(process.env.PLAYWRIGHT_MCP_OUTPUT_VIDEO);
   options.port = envToNumber(process.env.PLAYWRIGHT_MCP_PORT);
   options.proxyBypass = envToString(process.env.PLAYWRIGHT_MCP_PROXY_BYPASS);
   options.proxyServer = envToString(process.env.PLAYWRIGHT_MCP_PROXY_SERVER);
@@ -245,6 +248,17 @@ async function loadConfig(configFile: string | undefined): Promise<Config> {
 
 export async function outputFile(config: FullConfig, rootPath: string | undefined, name: string): Promise<string> {
   const outputDir = config.outputDir
+    ?? (rootPath ? path.join(rootPath, '.playwright-mcp') : undefined)
+    ?? path.join(os.tmpdir(), 'playwright-mcp-output', sanitizeForFilePath(new Date().toISOString()));
+
+  await fs.promises.mkdir(outputDir, { recursive: true });
+  const fileName = sanitizeForFilePath(name);
+  return path.join(outputDir, fileName);
+}
+
+export async function outputVideoFile(config: FullConfig, rootPath: string | undefined, name: string): Promise<string> {
+  const outputDir = config.outputVideo
+    ?? config.outputDir
     ?? (rootPath ? path.join(rootPath, '.playwright-mcp') : undefined)
     ?? path.join(os.tmpdir(), 'playwright-mcp-output', sanitizeForFilePath(new Date().toISOString()));
 

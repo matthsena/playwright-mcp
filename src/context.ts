@@ -203,8 +203,8 @@ export class Context {
   }
 
   private async _getVideoPath(): Promise<string> {
-    const { outputFile } = await import('./config.js');
-    return outputFile(this.config, this._clientInfo.rootPath, `video-${Date.now()}.webm`);
+    const { outputVideoFile } = await import('./config.js');
+    return outputVideoFile(this.config, this._clientInfo.rootPath, `video-${Date.now()}.webm`);
   }
 
   private _ensureBrowserContext() {
