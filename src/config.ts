@@ -51,6 +51,10 @@ export type CLIOptions = {
   userAgent?: string;
   userDataDir?: string;
   viewportSize?: string;
+  streaming?: boolean;
+  streamingPort?: string;
+  streamingInterval?: string;
+  streamingQuality?: string;
 };
 
 const defaultConfig: FullConfig = {
@@ -198,6 +202,12 @@ export function configFromCLIOptions(cliOptions: CLIOptions): Config {
     outputDir: cliOptions.outputDir,
     outputVideo: cliOptions.outputVideo,
     imageResponses: cliOptions.imageResponses,
+    streaming: {
+      enabled: cliOptions.streaming,
+      port: cliOptions.streamingPort ? parseInt(cliOptions.streamingPort) : undefined,
+      interval: cliOptions.streamingInterval ? parseInt(cliOptions.streamingInterval) : undefined,
+      quality: cliOptions.streamingQuality ? parseInt(cliOptions.streamingQuality) : undefined,
+    }
   };
 
   return result;

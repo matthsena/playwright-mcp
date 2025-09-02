@@ -22,6 +22,7 @@ import { Response } from './response.js';
 import { SessionLog } from './sessionLog.js';
 import { filteredTools } from './tools.js';
 import { toMcpTool } from './mcp/tool.js';
+import { BrowserStreamingServer } from './streaming/streamingServer.js';
 
 import type { Tool } from './tools/tool.js';
 import type { BrowserContextFactory } from './browserContextFactory.js';
@@ -34,6 +35,7 @@ export class BrowserServerBackend implements ServerBackend {
   private _sessionLog: SessionLog | undefined;
   private _config: FullConfig;
   private _browserContextFactory: BrowserContextFactory;
+  private _streamingServer: BrowserStreamingServer | undefined;
 
   constructor(config: FullConfig, factory: BrowserContextFactory) {
     this._config = config;
@@ -74,6 +76,11 @@ export class BrowserServerBackend implements ServerBackend {
       await tool.handle(context, parsedArguments, response);
       await response.finish();
       this._sessionLog?.logResponse(response);
+      
+      // Auto-start streaming when first navigation occurs
+      if (name === 'browser_navigate' && !this._streamingServer && this._config.streaming?.enabled) {
+        await this._startAutoStreaming(context);
+      }
     } catch (error: any) {
       response.addError(String(error));
     } finally {
@@ -82,7 +89,33 @@ export class BrowserServerBackend implements ServerBackend {
     return response.serialize();
   }
 
+  private async _startAutoStreaming(context: Context): Promise<void> {
+    try {
+      const currentTab = context.currentTab();
+      if (!currentTab) return;
+
+      const streamingConfig = this._config.streaming!;
+      this._streamingServer = new BrowserStreamingServer({
+        port: streamingConfig.port || 8080,
+        interval: streamingConfig.interval || 500,
+        quality: streamingConfig.quality || 70,
+        type: 'jpeg'
+      });
+
+      await this._streamingServer.start(currentTab.page);
+      const streamingUrl = this._streamingServer.getStreamingUrl();
+      console.log(`🎭 Auto-streaming started at ${streamingUrl}`);
+    } catch (error) {
+      console.warn('Failed to start auto-streaming:', error);
+      this._streamingServer = undefined;
+    }
+  }
+
   serverClosed() {
     void this._context?.dispose().catch(logUnhandledError);
+    if (this._streamingServer) {
+      void this._streamingServer.stop().catch(logUnhandledError);
+      this._streamingServer = undefined;
+    }
   }
 }

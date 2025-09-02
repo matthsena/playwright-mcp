@@ -126,4 +126,29 @@ export type Config = {
    * Whether to send image responses to the client. Can be "allow", "omit", or "auto". Defaults to "auto", which sends images if the client can display them.
    */
   imageResponses?: 'allow' | 'omit';
+
+  /**
+   * Browser streaming configuration
+   */
+  streaming?: {
+    /**
+     * Whether to enable real-time browser streaming via WebSocket. Auto-starts on first navigation.
+     */
+    enabled?: boolean;
+
+    /**
+     * Port for the WebSocket streaming server. Default is 8080.
+     */
+    port?: number;
+
+    /**
+     * Screenshot interval for streaming in milliseconds. Default is 500ms.
+     */
+    interval?: number;
+
+    /**
+     * JPEG quality for streaming (1-100). Default is 70.
+     */
+    quality?: number;
+  };
 };

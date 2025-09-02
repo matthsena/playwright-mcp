@@ -29,6 +29,7 @@ import pdf from './tools/pdf.js';
 import snapshot from './tools/snapshot.js';
 import tabs from './tools/tabs.js';
 import screenshot from './tools/screenshot.js';
+import streaming from './tools/streaming.js';
 import wait from './tools/wait.js';
 import verify from './tools/verify.js';
 
@@ -49,6 +50,7 @@ export const allTools: Tool<any>[] = [
   ...mouse,
   ...pdf,
   ...screenshot,
+  ...streaming,
   ...snapshot,
   ...tabs,
   ...wait,

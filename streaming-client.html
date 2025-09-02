@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Playwright MCP Browser Stream</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f0f0f0;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .controls {
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .controls input, .controls button, .controls select {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .controls button {
+            background-color: #007bff;
+            color: white;
+            cursor: pointer;
+            border: none;
+        }
+        .controls button:hover {
+            background-color: #0056b3;
+        }
+        .controls button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+        .status.connected {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.connecting {
+            background-color: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+        .status.disconnected {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f1b0b7;
+        }
+        .stream-container {
+            text-align: center;
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            padding: 40px;
+            background-color: #fafafa;
+        }
+        .stream-container.active {
+            border-color: #007bff;
+            background-color: white;
+            padding: 0;
+        }
+        #streamImage {
+            max-width: 100%;
+            height: auto;
+            border-radius: 4px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .stat-item {
+            background-color: #e9ecef;
+            padding: 10px;
+            border-radius: 4px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #007bff;
+        }
+        .stat-label {
+            font-size: 0.9em;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+        .no-stream {
+            color: #6c757d;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎭 Playwright MCP Browser Stream</h1>
+        
+        <div class="controls">
+            <label>WebSocket URL:</label>
+            <input type="text" id="wsUrl" value="ws://localhost:8080" placeholder="ws://localhost:8080">
+            <button id="connectBtn">Connect</button>
+            <button id="disconnectBtn" disabled>Disconnect</button>
+            <label>Auto-reconnect:</label>
+            <input type="checkbox" id="autoReconnect" checked>
+        </div>
+
+        <div id="status" class="status disconnected">
+            Disconnected
+        </div>
+
+        <div id="streamContainer" class="stream-container">
+            <div class="no-stream">
+                <p>📺 Browser stream will appear here</p>
+                <p>Connect to the WebSocket server to start receiving screenshots</p>
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-item">
+                <div id="frameCount" class="stat-value">0</div>
+                <div class="stat-label">Frames Received</div>
+            </div>
+            <div class="stat-item">
+                <div id="fps" class="stat-value">0</div>
+                <div class="stat-label">FPS</div>
+            </div>
+            <div class="stat-item">
+                <div id="dataSize" class="stat-value">0 KB</div>
+                <div class="stat-label">Data Received</div>
+            </div>
+            <div class="stat-item">
+                <div id="connectionTime" class="stat-value">0s</div>
+                <div class="stat-label">Connection Time</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        let frameCount = 0;
+        let totalDataSize = 0;
+        let connectionStartTime = null;
+        let fpsCounter = [];
+        let reconnectAttempts = 0;
+        const maxReconnectAttempts = 5;
+
+        const wsUrlInput = document.getElementById('wsUrl');
+        const connectBtn = document.getElementById('connectBtn');
+        const disconnectBtn = document.getElementById('disconnectBtn');
+        const autoReconnectCheckbox = document.getElementById('autoReconnect');
+        const statusDiv = document.getElementById('status');
+        const streamContainer = document.getElementById('streamContainer');
+
+        function updateStatus(status, message) {
+            statusDiv.className = `status ${status}`;
+            statusDiv.textContent = message;
+        }
+
+        function updateStats() {
+            document.getElementById('frameCount').textContent = frameCount;
+            document.getElementById('dataSize').textContent = (totalDataSize / 1024).toFixed(1) + ' KB';
+            
+            if (connectionStartTime) {
+                const elapsed = Math.floor((Date.now() - connectionStartTime) / 1000);
+                document.getElementById('connectionTime').textContent = elapsed + 's';
+            }
+
+            // Calculate FPS
+            const now = Date.now();
+            fpsCounter = fpsCounter.filter(time => now - time < 1000);
+            document.getElementById('fps').textContent = fpsCounter.length;
+        }
+
+        function connect() {
+            if (ws && (ws.readyState === WebSocket.CONNECTING || ws.readyState === WebSocket.OPEN)) {
+                return;
+            }
+
+            const url = wsUrlInput.value.trim();
+            if (!url) {
+                alert('Please enter a WebSocket URL');
+                return;
+            }
+
+            updateStatus('connecting', 'Connecting...');
+            connectBtn.disabled = true;
+
+            ws = new WebSocket(url);
+
+            ws.onopen = function() {
+                updateStatus('connected', 'Connected - Waiting for stream...');
+                connectBtn.disabled = true;
+                disconnectBtn.disabled = false;
+                connectionStartTime = Date.now();
+                reconnectAttempts = 0;
+            };
+
+            ws.onmessage = function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    
+                    if (data.type === 'screenshot' && data.data) {
+                        frameCount++;
+                        fpsCounter.push(Date.now());
+                        totalDataSize += event.data.length;
+                        
+                        // Update or create image
+                        let img = document.getElementById('streamImage');
+                        if (!img) {
+                            streamContainer.innerHTML = '<img id="streamImage" alt="Browser Screenshot">';
+                            streamContainer.classList.add('active');
+                            img = document.getElementById('streamImage');
+                        }
+                        
+                        img.src = `data:image/${data.format};base64,${data.data}`;
+                        updateStatus('connected', `Connected - Streaming (Frame #${frameCount})`);
+                    }
+                } catch (error) {
+                    console.error('Error parsing message:', error);
+                }
+                
+                updateStats();
+            };
+
+            ws.onerror = function(error) {
+                console.error('WebSocket error:', error);
+                updateStatus('disconnected', 'Connection error');
+            };
+
+            ws.onclose = function(event) {
+                updateStatus('disconnected', 'Disconnected');
+                connectBtn.disabled = false;
+                disconnectBtn.disabled = true;
+                
+                if (autoReconnectCheckbox.checked && reconnectAttempts < maxReconnectAttempts) {
+                    reconnectAttempts++;
+                    updateStatus('connecting', `Reconnecting... (${reconnectAttempts}/${maxReconnectAttempts})`);
+                    setTimeout(connect, 2000);
+                }
+            };
+        }
+
+        function disconnect() {
+            if (ws) {
+                ws.close();
+                ws = null;
+            }
+            streamContainer.innerHTML = '<div class="no-stream"><p>📺 Browser stream will appear here</p><p>Connect to the WebSocket server to start receiving screenshots</p></div>';
+            streamContainer.classList.remove('active');
+            frameCount = 0;
+            totalDataSize = 0;
+            connectionStartTime = null;
+            fpsCounter = [];
+            updateStats();
+        }
+
+        connectBtn.addEventListener('click', connect);
+        disconnectBtn.addEventListener('click', disconnect);
+
+        // Update stats every second
+        setInterval(updateStats, 1000);
+
+        // Auto-connect on load if checkbox is checked
+        if (autoReconnectCheckbox.checked) {
+            setTimeout(connect, 1000);
+        }
+    </script>
+</body>
+</html>
