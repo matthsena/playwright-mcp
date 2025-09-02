@@ -134,7 +134,7 @@ class IsolatedContextFactory extends BaseContextFactory {
   }
 
   private async _getVideoDir(): Promise<string> {
-    return await outputVideoFile(this.config, undefined, `videos-${Date.now()}`);
+    return await outputVideoFile(this.config, undefined, `${Date.now()}`);
   }
 }
 
@@ -165,7 +165,7 @@ class CdpContextFactory extends BaseContextFactory {
   }
 
   private async _getVideoDir(): Promise<string> {
-    return await outputVideoFile(this.config, undefined, `videos-${Date.now()}`);
+    return await outputVideoFile(this.config, undefined, `${Date.now()}`);
   }
 }
 
@@ -196,7 +196,7 @@ class RemoteContextFactory extends BaseContextFactory {
   }
 
   private async _getVideoDir(): Promise<string> {
-    return await outputVideoFile(this.config, undefined, `videos-${Date.now()}`);
+    return await outputVideoFile(this.config, undefined, `${Date.now()}`);
   }
 }
 
@@ -275,7 +275,7 @@ class PersistentContextFactory implements BrowserContextFactory {
   }
 
   private async _getVideoDir(rootPath: string | undefined): Promise<string> {
-    return await outputVideoFile(this.config, rootPath, `videos-${Date.now()}`);
+    return await outputVideoFile(this.config, rootPath, `${Date.now()}`);
   }
 }
 
