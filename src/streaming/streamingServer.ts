@@ -99,6 +99,7 @@ export class BrowserStreamingServer {
         const screenshot = await this.page.screenshot({
           type: this.options.type,
           quality: this.options.type === 'jpeg' ? this.options.quality : undefined,
+          timeout: 10000, // 10 second timeout instead of default 5 seconds
         });
 
         const message = JSON.stringify({
